@@ -1,0 +1,8 @@
+# System updates from the control server: the Presto app, a
+# privileged app, puts the package in /data/ota_package and drives
+# update_engine, which checks the release signature itself.
+allow priv_app ota_package_file:dir rw_dir_perms;
+allow priv_app ota_package_file:file create_file_perms;
+allow priv_app update_engine_service:service_manager find;
+binder_call(priv_app, update_engine)
+binder_call(update_engine, priv_app)

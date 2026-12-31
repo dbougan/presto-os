@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <privapp-permissions package="org.presto.system">
+        <!-- System updates, restart, clean shutdown on low battery -->
+        <permission name="android.permission.ACCESS_CACHE_FILESYSTEM" />
+        <permission name="android.permission.REBOOT" />
+        <!-- Keep the bootloader unlockable -->
+        <permission name="android.permission.MANAGE_USER_OEM_UNLOCK_STATE" />
+        <!-- Cell radio off, no emergency alerts -->
+        <permission name="android.permission.MODIFY_PHONE_STATE" />
+        <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE" />
+        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
+    </privapp-permissions>
+</permissions>

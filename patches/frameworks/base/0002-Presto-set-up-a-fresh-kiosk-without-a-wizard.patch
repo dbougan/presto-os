@@ -1,0 +1,73 @@
+From b810c65d7d44af9c340c6d501a54a4eeac7ae291 Mon Sep 17 00:00:00 2001
+From: Derek <11504841+dbougan@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 15:44:43 -0500
+Subject: [PATCH] Presto: set up a fresh kiosk without a wizard
+
+On a phone that was never set up, the system app named in
+ro.presto.device_owner becomes device owner and setup counts as done.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../DevicePolicyManagerService.java           | 39 +++++++++++++++++++
+ 1 file changed, 39 insertions(+)
+
+diff --git a/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java b/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java
+index a3901940f81c..3779858961c8 100644
+--- a/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java
++++ b/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java
+@@ -3013,6 +3013,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
+                 // which would hang on earlier phases
+                 factoryResetIfDelayedEarlier();
+ 
++                prestoFirstBoot();
++
+                 ensureDeviceOwnerUserStarted(); // TODO Consider better place to do this.
+                 break;
+         }
+@@ -3281,6 +3283,43 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
+         SecurityLog.writeEvent(SecurityLog.TAG_OS_STARTUP, verifiedBootState, verityMode);
+     }
+ 
++    /**
++     * Presto: on a fresh phone the system app named in
++     * ro.presto.device_owner becomes device owner and setup counts as done, so a kiosk needs
++     * neither a setup wizard nor adb. Does nothing once setup is complete, so an app can never
++     * gain this on a phone in use.
++     */
++    private void prestoFirstBoot() {
++        ComponentName owner = ComponentName.unflattenFromString(
++                android.os.SystemProperties.get("ro.presto.device_owner", ""));
++        if (owner == null || mInjector.settingsSecureGetIntForUser(
++                USER_SETUP_COMPLETE, 0, UserHandle.USER_SYSTEM) != 0) {
++            return;
++        }
++        try {
++            if (!mInjector.getPackageManager().getApplicationInfo(owner.getPackageName(), 0)
++                    .isSystemApp()) {
++                Slogf.e(LOG_TAG, "Presto: %s is not a system app", owner);
++                return;
++            }
++            if (!isAdminActive(owner, UserHandle.USER_SYSTEM)) {
++                setActiveAdmin(owner, /* refreshing= */ false, UserHandle.USER_SYSTEM,
++                        /* provisioningContext= */ null);
++            }
++            if (!setDeviceOwner(owner, UserHandle.USER_SYSTEM,
++                    /* setProfileOwnerOnCurrentUserIfNecessary= */ false)) {
++                Slogf.e(LOG_TAG, "Presto: could not set the device owner");
++                return;
++            }
++        } catch (Exception e) {
++            Slogf.e(LOG_TAG, "Presto: first boot setup failed, trying again next boot", e);
++            return;
++        }
++        mInjector.settingsGlobalPutInt(Global.DEVICE_PROVISIONED, 1);
++        mInjector.settingsSecurePutIntForUser(USER_SETUP_COMPLETE, 1, UserHandle.USER_SYSTEM);
++        Slogf.i(LOG_TAG, "Presto: first boot setup done, device owner %s", owner);
++    }
++
+     private void ensureDeviceOwnerUserStarted() {
+         final int userId = mDeviceAdmins.getDeviceOwnerUserId();
+         if (userId == UserHandle.USER_NULL) {
+-- 
+2.43.0
+

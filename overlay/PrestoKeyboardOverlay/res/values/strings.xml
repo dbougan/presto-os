@@ -1,0 +1,5 @@
+<resources>
+    <!-- "Suggest contact names? Touch for info." above the keys: with no text,
+         the keyboard leaves it out. There are no contacts on the kiosk. -->
+    <string name="important_notice_suggest_contact_names"></string>
+</resources>

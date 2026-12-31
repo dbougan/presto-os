@@ -1,0 +1,5 @@
+# Presto: always-plugged phone, so cap the charge:
+# stop at the limit, resume at 75 %. Pixel charger sysfs nodes.
+on property:sys.boot_completed=1
+    write /sys/devices/platform/google,charger/charge_stop_level ${ro.presto.charge_limit}
+    write /sys/devices/platform/google,charger/charge_start_level 75

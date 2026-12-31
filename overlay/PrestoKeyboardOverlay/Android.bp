@@ -1,0 +1,9 @@
+// The keyboard doesn't ask to read contacts.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+runtime_resource_overlay {
+    name: "PrestoKeyboardOverlay",
+    product_specific: true,
+}

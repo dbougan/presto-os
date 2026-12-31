@@ -1,0 +1,96 @@
+From 6b3a756afe725c3b2dddd304799ca2ed8f7b6e00 Mon Sep 17 00:00:00 2001
+From: Derek <11504841+dbougan@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 19:08:31 -0500
+Subject: [PATCH] Presto: give new keyguard listeners the last broadcast
+ state
+
+On the first boot the window manager could sign up during a brief
+"showing" state that was never broadcast, and kept it: the lock screen
+counted as showing, so the keyboard stayed hidden until a restart.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../KeyguardStateCallbackStartable.kt         | 50 ++++++++++++-------
+ 1 file changed, 33 insertions(+), 17 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/scene/domain/startable/KeyguardStateCallbackStartable.kt b/packages/SystemUI/src/com/android/systemui/scene/domain/startable/KeyguardStateCallbackStartable.kt
+index 6b2ed719020b..eecb2cd75854 100644
+--- a/packages/SystemUI/src/com/android/systemui/scene/domain/startable/KeyguardStateCallbackStartable.kt
++++ b/packages/SystemUI/src/com/android/systemui/scene/domain/startable/KeyguardStateCallbackStartable.kt
+@@ -69,6 +69,14 @@ constructor(
+     private val callbacks = RemoteCallbackList<IKeyguardStateCallback>()
+     private val channel = Channel<CallbackAction>(Channel.BUFFERED)
+ 
++    /**
++     * Presto: the last broadcast state, for callbacks added later. The flows' current value can
++     * be a brief one that is never broadcast; a callback starting with it would keep it for good
++     * (seen at first boot: the window manager believed the lockscreen was up, so no keyboard).
++     */
++    private var lastShowing: CallbackAction.ShowingChanged? = null
++    private val broadcastLock = Any()
++
+     override fun start() {
+         if (!SceneContainerFlag.isEnabled) {
+             return
+@@ -83,13 +91,18 @@ constructor(
+             return
+         }
+ 
++        synchronized(broadcastLock) { addCallbackLocked(callback) }
++    }
++
++    private fun addCallbackLocked(callback: IKeyguardStateCallback) {
+         val isShowing =
+-            if (keyguardStateCallbackStartableRefactor()) {
+-                wmLockscreenVisibilityInteractor.lockscreenVisibility.value.first
+-            } else {
+-                !deviceEntryInteractor.isDeviceEntered.value
+-            }
+-        val userId = selectedUserInteractor.getSelectedUserId()
++            lastShowing?.isShowing
++                ?: if (keyguardStateCallbackStartableRefactor()) {
++                    wmLockscreenVisibilityInteractor.lockscreenVisibility.value.first
++                } else {
++                    !deviceEntryInteractor.isDeviceEntered.value
++                }
++        val userId = lastShowing?.userId ?: selectedUserInteractor.getSelectedUserId()
+         val isTrusted = trustInteractor.isTrusted.value
+         val isSimSecure = simBouncerInteractor.isAnySimSecure.value
+ 
+@@ -160,19 +173,22 @@ constructor(
+ 
+     @WorkerThread
+     private suspend fun broadcastToCallbacks(action: CallbackAction) {
+-        val count = callbacks.beginBroadcast()
+-        logger.logBroadcastDispatch(action, count)
+-        try {
+-            repeat(count) { index ->
+-                val item = callbacks.getBroadcastItem(index)
+-                try {
+-                    action.execute(item)
+-                } catch (e: RemoteException) {
+-                    Log.e(TAG, "RemoteException invoking KeyguardStateCallback for $action", e)
++        synchronized(broadcastLock) {
++            if (action is CallbackAction.ShowingChanged) lastShowing = action
++            val count = callbacks.beginBroadcast()
++            logger.logBroadcastDispatch(action, count)
++            try {
++                repeat(count) { index ->
++                    val item = callbacks.getBroadcastItem(index)
++                    try {
++                        action.execute(item)
++                    } catch (e: RemoteException) {
++                        Log.e(TAG, "RemoteException invoking KeyguardStateCallback for $action", e)
++                    }
+                 }
++            } finally {
++                callbacks.finishBroadcast()
+             }
+-        } finally {
+-            callbacks.finishBroadcast()
+         }
+ 
+         if (
+-- 
+2.43.0
+

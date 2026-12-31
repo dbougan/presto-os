@@ -1,0 +1,98 @@
+// The system app: kiosk, approval, server connection, updates.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// The kiosk sources; standard/ has the Core.
+java_defaults {
+    name: "PrestoCommonSources",
+    sdk_version: "system_current",
+    min_sdk_version: "34",
+    srcs: ["src/**/*.java"],
+    static_libs: ["presto-system-api"],
+    product_specific: true,
+}
+
+android_library {
+    name: "PrestoStandardLib",
+    visibility: ["//visibility:private"],
+    defaults: ["PrestoCommonSources"],
+    srcs: ["standard/**/*.java"],
+    asset_dirs: ["app/assets"],
+}
+
+android_app {
+    name: "PrestoSystem",
+    defaults: ["PrestoKioskDefaults"],
+    static_libs: ["PrestoStandardLib"],
+    manifest: "app/AndroidManifest.xml",
+}
+
+java_defaults {
+    name: "PrestoKioskDefaults",
+    sdk_version: "system_current",
+    min_sdk_version: "34",
+    privileged: true,
+    product_specific: true,
+    optimize: {
+        enabled: false,
+    },
+    // Apps the kiosk doesn't need are left out of the image. Settings
+    // stays (Android needs it to start), as do the WebView and the keyboard.
+    overrides: [
+        "AppStore",
+        "Auditor",
+        "BasicDreams",
+        "BuiltInPrintService",
+        "Calendar",
+        "Camera",
+        "Contacts",
+        "DeskClock",
+        "DeviceAsWebcam",
+        "Dialer",
+        "DownloadProviderUi",
+        "EasterEgg",
+        "ExactCalculator",
+        "Gallery2",
+        "InfoApp",
+        "Launcher3QuickStep",
+        "LiveWallpapersPicker",
+        "Messaging",
+        "Music",
+        "PdfViewerGOS",
+        "PhotoTable",
+        "PrintRecommendationService",
+        "Seedvault",
+        "SetupWizard2", // The system makes us device owner at first boot
+        "SpeechServices",
+        "talkback",
+        "ThemePicker",
+        "TrichromeChrome",
+    ],
+    required: [
+        "privapp-permissions-presto.xml",
+        "init.presto.rc",
+        "sysconfig-presto.xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-presto.xml",
+    src: "etc/privapp-permissions-presto.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "init.presto.rc",
+    src: "etc/init.presto.rc",
+    sub_dir: "init",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "sysconfig-presto.xml",
+    src: "etc/sysconfig-presto.xml",
+    sub_dir: "sysconfig",
+    product_specific: true,
+}

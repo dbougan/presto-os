@@ -1,0 +1,2 @@
+# Read by the vendor's charger mode.
+ro.charger_mode_autoboot    u:object_r:charger_config_prop:s0 exact bool

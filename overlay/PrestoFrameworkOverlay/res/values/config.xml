@@ -1,0 +1,27 @@
+<resources>
+    <!-- No screen-off, menu, assistant, camera or emergency call from
+         the power button. The hardware forced restart still works. -->
+    <integer name="config_shortPressOnPowerBehavior">0</integer>
+    <integer name="config_longPressOnPowerBehavior">0</integer>
+    <integer name="config_veryLongPressOnPowerBehavior">0</integer>
+    <integer name="config_keyChordPowerVolumeUp">0</integer>
+    <!-- No screenshot from power + volume down. -->
+    <bool name="config_enableScreenshotChord">false</bool>
+    <bool name="config_cameraDoubleTapPowerGestureEnabled">false</bool>
+    <bool name="config_emergencyGestureEnabled">false</bool>
+    <bool name="config_defaultEmergencyGestureEnabled">false</bool>
+    <!-- No lock screen, from the very first start on: the app turns it off too,
+         but by then it's already up behind our screens, and Android shows no
+         keyboard for the Wi-Fi password. -->
+    <bool name="config_disableLockscreenByDefault">true</bool>
+    <!-- Dark mode (2 = on), so the keyboard and other system parts match
+         our black screens. Our own screens have a fixed black theme.
+         Nobody can change it on the kiosk, so it's never saved and this
+         default applies on every start, updates included. -->
+    <integer name="config_defaultNightMode">2</integer>
+    <!-- Cell radio off from the first start on: no SIM, and with the
+         radio on the phone still gets emergency alerts. Wi-Fi and Bluetooth
+         are separate. The app also sets enable_cellular_on_boot = 0, which
+         wins over this default on a phone already in use. -->
+    <bool name="config_enable_cellular_on_boot_default">false</bool>
+</resources>

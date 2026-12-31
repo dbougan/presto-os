@@ -1,0 +1,5 @@
+/out/
+*.key
+*.swp
+# test certificates, made by scripts/dev-keys.sh
+/apps/System/app/assets/dev-root.crt

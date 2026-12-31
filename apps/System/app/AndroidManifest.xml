@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.presto.system"
+    android:versionCode="2026123001"
+    android:versionName="1.0">
+    <!-- versionCode: a build number, raised for every update. -->
+    <application
+        android:name="org.presto.system.SystemApp"
+        android:persistent="true"
+        android:label="Presto"
+        android:allowBackup="false" />
+</manifest>

@@ -1,0 +1,3 @@
+# Presto: init.presto.rc caps the charge on the always-plugged phone
+# (charge_stop_level / charge_start_level, labelled sysfs_batteryinfo).
+allow init sysfs_batteryinfo:file w_file_perms;

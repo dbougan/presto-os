@@ -1,0 +1,16 @@
+// How the controls app talks to the system app. Versioned: only add to it,
+// at the end, and raise ISystem.VERSION.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+java_library {
+    name: "presto-system-api",
+    sdk_version: "system_current",
+    min_sdk_version: "34",
+    srcs: ["src/**/*.aidl"],
+    aidl: {
+        local_include_dirs: ["src"],
+    },
+    product_specific: true,
+}
